@@ -9,8 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.brackethub.IntegrationTest;
-import com.jayway.jsonpath.JsonPath;
+import com.brackethub.team.TeamIntegrationTest;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
@@ -18,16 +17,11 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.ResultActions;
 
-class TeamControllerTest extends IntegrationTest {
-
-    @Autowired
-    private JdbcClient jdbcClient;
+class TeamControllerTest extends TeamIntegrationTest {
 
     @Test
     void requiresAuthenticationToCreateTeam() throws Exception {
@@ -228,42 +222,10 @@ class TeamControllerTest extends IntegrationTest {
                 .andExpect(jsonPath("$.message").value("A team with this name already exists in this sport"));
     }
 
-    private long sportIdOf(String name) {
-        return jdbcClient.sql("SELECT sport_id FROM sports WHERE name = :name")
-                .param("name", name)
-                .query(Long.class)
-                .single();
-    }
-
-    private void archive(long teamId) {
-        jdbcClient.sql("UPDATE teams SET archived_at = CURRENT_TIMESTAMP WHERE team_id = :teamId")
-                .param("teamId", teamId)
-                .update();
-    }
-
-    private long createTeamAndReturnId(String token, long sportId, String name) throws Exception {
-        String body = createTeam(token, sportId, name, null).andReturn().getResponse().getContentAsString();
-        return ((Number) JsonPath.read(body, "$.id")).longValue();
-    }
-
-    private ResultActions createTeam(String token, long sportId, String name, String description) throws Exception {
-        return mockMvc.perform(post("/api/v1/teams")
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(teamJson(sportId, name, description)));
-    }
-
     private ResultActions updateTeam(String token, long teamId, String name, String description) throws Exception {
         return mockMvc.perform(put("/api/v1/teams/{teamId}", teamId)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(teamJson(null, name, description)));
-    }
-
-    private static String teamJson(Long sportId, String name, String description) {
-        String descriptionJson = description == null ? "null" : "\"" + description + "\"";
-        return """
-                {"sportId": %s, "name": "%s", "description": %s}
-                """.formatted(sportId, name, descriptionJson);
     }
 }

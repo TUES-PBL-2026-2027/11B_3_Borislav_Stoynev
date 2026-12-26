@@ -1,11 +1,13 @@
 package com.brackethub.auth.service;
 
 import com.brackethub.auth.api.UserApi;
+import com.brackethub.auth.api.UserSummary;
 import com.brackethub.auth.entity.User;
 import com.brackethub.auth.repository.UserRepository;
 import com.brackethub.exception.custom.ResourceNotFoundException;
 import java.util.Collection;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -18,6 +20,13 @@ public class UserApiService implements UserApi {
 
     public UserApiService(UserRepository userRepository) {
         this.userRepository = userRepository;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<UserSummary> findByUsername(String username) {
+        return userRepository.findByUsername(username)
+                .map(user -> new UserSummary(user.id(), user.username()));
     }
 
     @Override

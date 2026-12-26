@@ -40,6 +40,13 @@ public class UserRepository {
                 .optional();
     }
 
+    public Optional<User> findByUsername(String username) {
+        return jdbcClient.sql(SELECT_USER + " WHERE lower(username) = lower(:username)")
+                .param("username", username)
+                .query(UserRepository::mapUser)
+                .optional();
+    }
+
     public List<User> findAll() {
         return jdbcClient.sql(SELECT_USER + " ORDER BY lower(username)")
                 .query(UserRepository::mapUser)
