@@ -38,7 +38,7 @@ public class AdminUserController {
     @PutMapping("/{userId}/role")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<UserResponse> changeRole(@PathVariable long userId,
-                                                   @Valid @RequestBody ChangeRoleRequest request) {
+        @Valid @RequestBody ChangeRoleRequest request) {
         User user = adminUserService.changeRole(userId, request.role());
         return ResponseEntity.status(HttpStatus.OK).body(UserResponse.from(user));
     }

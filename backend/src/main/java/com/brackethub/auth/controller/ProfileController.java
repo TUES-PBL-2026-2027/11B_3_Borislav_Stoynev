@@ -36,14 +36,14 @@ public class ProfileController {
 
     @PutMapping("/username")
     public ResponseEntity<UserResponse> changeUsername(@CurrentUser Long userId,
-                                                       @Valid @RequestBody ChangeUsernameRequest request) {
+        @Valid @RequestBody ChangeUsernameRequest request) {
         User user = accountService.changeUsername(userId, request.username());
         return ResponseEntity.status(HttpStatus.OK).body(UserResponse.from(user));
     }
 
     @PutMapping("/password")
     public ResponseEntity<Void> changePassword(@CurrentUser Long userId,
-                                               @Valid @RequestBody ChangePasswordRequest request) {
+        @Valid @RequestBody ChangePasswordRequest request) {
         accountService.changePassword(userId, request.currentPassword(), request.newPassword());
         return ResponseEntity.status(HttpStatus.NO_CONTENT)
                 .header(HttpHeaders.SET_COOKIE, refreshTokenCookies.clear())

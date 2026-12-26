@@ -20,8 +20,8 @@ public class AdminBootstrap implements ApplicationRunner {
     private final AdminProperties adminProperties;
 
     public AdminBootstrap(UserRepository userRepository,
-                          AccountService accountService,
-                          AdminProperties adminProperties) {
+        AccountService accountService,
+        AdminProperties adminProperties) {
         this.userRepository = userRepository;
         this.accountService = accountService;
         this.adminProperties = adminProperties;

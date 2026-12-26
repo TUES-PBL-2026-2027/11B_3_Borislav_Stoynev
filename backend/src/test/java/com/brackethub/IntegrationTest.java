@@ -23,6 +23,8 @@ public abstract class IntegrationTest {
     protected static final String PASSWORD = "correct-horse-battery";
     protected static final String CSRF_TOKEN = "test-csrf-token";
     protected static final String CSRF_HEADER = "X-XSRF-TOKEN";
+    protected static final String ADMIN_EMAIL = "admin@brackethub.test";
+    protected static final String ADMIN_PASSWORD = "test-admin-password";
 
     @Autowired
     protected MockMvc mockMvc;
@@ -64,7 +66,15 @@ public abstract class IntegrationTest {
 
     protected String registerAndLogin(String username) throws Exception {
         register(username, emailOf(username), PASSWORD);
-        String body = login(emailOf(username), PASSWORD).andReturn().getResponse().getContentAsString();
+        return accessToken(emailOf(username), PASSWORD);
+    }
+
+    protected String accessToken(String email, String password) throws Exception {
+        String body = login(email, password).andReturn().getResponse().getContentAsString();
         return JsonPath.read(body, "$.accessToken");
+    }
+
+    protected String adminToken() throws Exception {
+        return accessToken(ADMIN_EMAIL, ADMIN_PASSWORD);
     }
 }

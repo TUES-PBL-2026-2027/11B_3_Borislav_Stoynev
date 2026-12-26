@@ -20,9 +20,6 @@ import org.springframework.test.web.servlet.ResultActions;
 
 class AdminUserControllerTest extends IntegrationTest {
 
-    private static final String ADMIN_EMAIL = "admin@brackethub.test";
-    private static final String ADMIN_PASSWORD = "test-admin-password";
-
     @Autowired
     private JdbcClient jdbcClient;
 
@@ -76,8 +73,7 @@ class AdminUserControllerTest extends IntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.role").value("ORGANIZER"));
 
-        String body = login(emailOf(username), PASSWORD).andReturn().getResponse().getContentAsString();
-        String token = JsonPath.read(body, "$.accessToken");
+        String token = accessToken(emailOf(username), PASSWORD);
         assertThat(jwtDecoder.decode(token).getClaimAsString("role")).isEqualTo("ORGANIZER");
     }
 
@@ -114,11 +110,6 @@ class AdminUserControllerTest extends IntegrationTest {
         changeRole(adminToken(), userId, "KING")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Malformed JSON request body"));
-    }
-
-    private String adminToken() throws Exception {
-        String body = login(ADMIN_EMAIL, ADMIN_PASSWORD).andReturn().getResponse().getContentAsString();
-        return JsonPath.read(body, "$.accessToken");
     }
 
     private long countAdmins() {
