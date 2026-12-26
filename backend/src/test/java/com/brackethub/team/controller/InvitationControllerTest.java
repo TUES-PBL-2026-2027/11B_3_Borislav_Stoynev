@@ -8,7 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.brackethub.team.TeamIntegrationTest;
-import com.jayway.jsonpath.JsonPath;
+import com.brackethub.team.service.InvitationService;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
@@ -18,14 +18,12 @@ import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.transaction.support.TransactionTemplate;
 
 class InvitationControllerTest extends TeamIntegrationTest {
 
     @Autowired
-    private TransactionTemplate transactionTemplate;
+    private InvitationService invitationService;
 
     @Test
     void requiresAuthentication() throws Exception {
@@ -224,21 +222,13 @@ class InvitationControllerTest extends TeamIntegrationTest {
         String playerToken = registerAndLogin(player);
         long firstId = inviteToNewTeam(player);
         long secondId = inviteToNewTeam(player);
-        ExecutorService executor = Executors.newFixedThreadPool(2);
-        try {
-            List<Future<Integer>> results = transactionTemplate.execute(transaction -> {
-                lockUser(player);
-                List<Future<Integer>> submitted = List.of(
-                        executor.submit(() -> accept(playerToken, firstId).andReturn().getResponse().getStatus()),
-                        executor.submit(() -> accept(playerToken, secondId).andReturn().getResponse().getStatus()));
-                jdbcClient.sql("SELECT pg_sleep(0.5)").query().listOfRows();
-                return submitted;
-            });
 
-            assertThat(List.of(results.get(0).get(), results.get(1).get())).containsExactlyInAnyOrder(204, 409);
-        } finally {
-            executor.shutdown();
-        }
+        List<Integer> statuses = runWhileLocked(
+                () -> lockUser(player),
+                () -> accept(playerToken, firstId).andReturn().getResponse().getStatus(),
+                () -> accept(playerToken, secondId).andReturn().getResponse().getStatus());
+
+        assertThat(statuses).containsExactlyInAnyOrder(204, 409);
         assertThat(List.of(statusOf(firstId), statusOf(secondId))).containsExactlyInAnyOrder("ACCEPTED", "PENDING");
     }
 
@@ -258,6 +248,55 @@ class InvitationControllerTest extends TeamIntegrationTest {
         boolean accepted = statuses.get(0) == 204;
         assertThat(statusOf(invitationId)).isEqualTo(accepted ? "ACCEPTED" : "REJECTED");
         assertThat(memberCountOf(teamId)).isEqualTo(accepted ? 2 : 1);
+    }
+
+    @Test
+    void notifiesOnlyInvitedUser() throws Exception {
+        String captainToken = registerAndLogin(unique("xena"));
+        String teamName = unique("Wasps");
+        long teamId = createTeamAndReturnId(captainToken, sportIdOf("Football"), teamName);
+        String player = unique("yuri");
+        String playerToken = registerAndLogin(player);
+
+        invite(captainToken, teamId, player).andExpect(status().isCreated());
+
+        getNotifications(playerToken)
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].type").value("TEAM_INVITATION"))
+                .andExpect(jsonPath("$[0].message").value("You have been invited to join team " + teamName))
+                .andExpect(jsonPath("$[0].targetPath").value("/invitations"));
+        getNotifications(captainToken).andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void doesNotNotifyWhenInvitationIsRefused() throws Exception {
+        String captainToken = registerAndLogin(unique("zack"));
+        long teamId = createTeamAndReturnId(captainToken, sportIdOf("Football"), unique("Crows"));
+        String player = unique("amber");
+        String playerToken = registerAndLogin(player);
+        createTeam(playerToken, sportIdOf("Football"), unique("Doves"), null);
+
+        invite(captainToken, teamId, player).andExpect(status().isConflict());
+
+        getNotifications(playerToken).andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void rollsBackNotificationTogetherWithInvitation() throws Exception {
+        String captain = unique("brian");
+        long captainId = registerAndReturnId(captain);
+        long teamId = createTeamAndReturnId(
+                accessToken(emailOf(captain), PASSWORD), sportIdOf("Football"), unique("Storks"));
+        String player = unique("chloe");
+        String playerToken = registerAndLogin(player);
+
+        transactionTemplate.executeWithoutResult(transaction -> {
+            invitationService.invite(captainId, teamId, player);
+            transaction.setRollbackOnly();
+        });
+
+        getMyInvitations(playerToken).andExpect(jsonPath("$", hasSize(0)));
+        getNotifications(playerToken).andExpect(jsonPath("$", hasSize(0)));
     }
 
     private List<Integer> runAtOnce(Callable<Integer> first, Callable<Integer> second) throws Exception {
@@ -292,11 +331,6 @@ class InvitationControllerTest extends TeamIntegrationTest {
         return inviteAndReturnId(captainToken, teamId, player);
     }
 
-    private long inviteAndReturnId(String token, long teamId, String username) throws Exception {
-        String body = invite(token, teamId, username).andReturn().getResponse().getContentAsString();
-        return ((Number) JsonPath.read(body, "$.id")).longValue();
-    }
-
     private String statusOf(long invitationId) {
         return jdbcClient.sql("SELECT status FROM team_invitations WHERE invitation_id = :invitationId")
                 .param("invitationId", invitationId)
@@ -304,31 +338,16 @@ class InvitationControllerTest extends TeamIntegrationTest {
                 .single();
     }
 
-    private long memberCountOf(long teamId) {
-        return jdbcClient.sql("SELECT COUNT(*) FROM team_members WHERE team_id = :teamId")
-                .param("teamId", teamId)
-                .query(Long.class)
-                .single();
-    }
-
-    private ResultActions invite(String token, long teamId, String username) throws Exception {
-        return mockMvc.perform(post("/api/v1/teams/{teamId}/invitations", teamId)
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"username\": \"" + username + "\"}"));
-    }
-
     private ResultActions getMyInvitations(String token) throws Exception {
         return mockMvc.perform(get("/api/v1/invitations").header(HttpHeaders.AUTHORIZATION, "Bearer " + token));
     }
 
-    private ResultActions getTeamInvitations(String token, long teamId) throws Exception {
-        return mockMvc.perform(get("/api/v1/teams/{teamId}/invitations", teamId)
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token));
+    private ResultActions getNotifications(String token) throws Exception {
+        return mockMvc.perform(get("/api/v1/notifications").header(HttpHeaders.AUTHORIZATION, "Bearer " + token));
     }
 
-    private ResultActions accept(String token, long invitationId) throws Exception {
-        return mockMvc.perform(post("/api/v1/invitations/{invitationId}/accept", invitationId)
+    private ResultActions getTeamInvitations(String token, long teamId) throws Exception {
+        return mockMvc.perform(get("/api/v1/teams/{teamId}/invitations", teamId)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token));
     }
 

@@ -6,6 +6,7 @@ import com.brackethub.exception.custom.DuplicateResourceException;
 import com.brackethub.exception.custom.InvalidRequestException;
 import com.brackethub.exception.custom.InvalidStateException;
 import com.brackethub.exception.custom.ResourceNotFoundException;
+import com.brackethub.team.api.event.TeamInvitationCreatedEvent;
 import com.brackethub.team.dto.response.InvitationResponse;
 import com.brackethub.team.entity.Invitation;
 import com.brackethub.team.entity.InvitationStatus;
@@ -20,6 +21,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,19 +34,22 @@ public class InvitationService {
     private final SportService sportService;
     private final TeamGuard teamGuard;
     private final UserApi userApi;
+    private final ApplicationEventPublisher eventPublisher;
 
     public InvitationService(InvitationRepository invitationRepository,
         TeamRepository teamRepository,
         TeamMemberRepository memberRepository,
         SportService sportService,
         TeamGuard teamGuard,
-        UserApi userApi) {
+        UserApi userApi,
+        ApplicationEventPublisher eventPublisher) {
         this.invitationRepository = invitationRepository;
         this.teamRepository = teamRepository;
         this.memberRepository = memberRepository;
         this.sportService = sportService;
         this.teamGuard = teamGuard;
         this.userApi = userApi;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -67,6 +72,7 @@ public class InvitationService {
             throw new DuplicateResourceException("The user already has a pending invitation to this team");
         }
         long invitationId = invitationRepository.insert(teamId, invitedUser.id(), captainId);
+        eventPublisher.publishEvent(new TeamInvitationCreatedEvent(invitedUser.id(), team.name()));
         return toResponses(List.of(getInvitation(invitationId))).getFirst();
     }
 

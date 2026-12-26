@@ -52,6 +52,21 @@ public class TeamMemberRepository {
                 .update();
     }
 
+    public void updateRole(long teamId, long userId, TeamRole role) {
+        jdbcClient.sql("UPDATE team_members SET role = :role WHERE team_id = :teamId AND user_id = :userId")
+                .param("role", role.name())
+                .param("teamId", teamId)
+                .param("userId", userId)
+                .update();
+    }
+
+    public void delete(long teamId, long userId) {
+        jdbcClient.sql("DELETE FROM team_members WHERE team_id = :teamId AND user_id = :userId")
+                .param("teamId", teamId)
+                .param("userId", userId)
+                .update();
+    }
+
     private static TeamMember mapMember(ResultSet rs, int rowNum) throws SQLException {
         return new TeamMember(
                 rs.getLong("team_id"),
