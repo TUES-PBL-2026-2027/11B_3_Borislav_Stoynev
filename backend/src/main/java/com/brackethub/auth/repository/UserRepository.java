@@ -5,6 +5,7 @@ import com.brackethub.auth.entity.User;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -43,6 +44,24 @@ public class UserRepository {
         return jdbcClient.sql(SELECT_USER + " ORDER BY lower(username)")
                 .query(UserRepository::mapUser)
                 .list();
+    }
+
+    public List<User> findAllByIds(Collection<Long> userIds) {
+        if (userIds.isEmpty()) {
+            return List.of();
+        }
+        return jdbcClient.sql(SELECT_USER + " WHERE user_id IN (:userIds)")
+                .param("userIds", userIds)
+                .query(UserRepository::mapUser)
+                .list();
+    }
+
+    public boolean lockById(long userId) {
+        return jdbcClient.sql("SELECT user_id FROM users WHERE user_id = :userId FOR UPDATE")
+                .param("userId", userId)
+                .query(Long.class)
+                .optional()
+                .isPresent();
     }
 
     public boolean existsByUsername(String username) {
