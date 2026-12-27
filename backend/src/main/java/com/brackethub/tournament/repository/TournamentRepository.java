@@ -7,6 +7,7 @@ import com.brackethub.tournament.entity.TournamentSettings;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -42,6 +43,16 @@ public class TournamentRepository {
                 .param("tournamentId", tournamentId)
                 .query(TournamentRepository::mapTournament)
                 .optional();
+    }
+
+    public List<Tournament> findAllByIds(Collection<Long> tournamentIds) {
+        if (tournamentIds.isEmpty()) {
+            return List.of();
+        }
+        return jdbcClient.sql(SELECT_TOURNAMENT + " WHERE tournament_id IN (:tournamentIds)")
+                .param("tournamentIds", tournamentIds)
+                .query(TournamentRepository::mapTournament)
+                .list();
     }
 
     public List<Tournament> findPublished(Long sportId, TournamentStatus status) {

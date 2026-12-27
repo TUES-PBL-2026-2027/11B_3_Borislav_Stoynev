@@ -1,0 +1,54 @@
+package com.brackethub.notification.event;
+
+import com.brackethub.notification.entity.NotificationType;
+import com.brackethub.notification.service.NotificationService;
+import com.brackethub.tournament.api.event.RegistrationApprovedEvent;
+import com.brackethub.tournament.api.event.RegistrationRejectedEvent;
+import com.brackethub.tournament.api.event.TournamentCancelledEvent;
+import java.util.List;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Component;
+
+@Component
+public class TournamentNotificationListener {
+
+    private final NotificationService notificationService;
+
+    public TournamentNotificationListener(NotificationService notificationService) {
+        this.notificationService = notificationService;
+    }
+
+    @EventListener
+    public void onRegistrationApproved(RegistrationApprovedEvent event) {
+        notificationService.notifyUsers(
+                List.of(event.captainId()),
+                NotificationType.REGISTRATION_APPROVED,
+                "Team " + event.teamName() + " was approved for " + event.tournamentName(),
+                tournamentPath(event.tournamentId())
+        );
+    }
+
+    @EventListener
+    public void onRegistrationRejected(RegistrationRejectedEvent event) {
+        notificationService.notifyUsers(
+                List.of(event.captainId()),
+                NotificationType.REGISTRATION_REJECTED,
+                "Team " + event.teamName() + " was not accepted to " + event.tournamentName(),
+                tournamentPath(event.tournamentId())
+        );
+    }
+
+    @EventListener
+    public void onTournamentCancelled(TournamentCancelledEvent event) {
+        notificationService.notifyUsers(
+                event.captainIds(),
+                NotificationType.TOURNAMENT_CANCELLED,
+                event.tournamentName() + " was cancelled",
+                tournamentPath(event.tournamentId())
+        );
+    }
+
+    private String tournamentPath(long tournamentId) {
+        return "/tournaments/" + tournamentId;
+    }
+}

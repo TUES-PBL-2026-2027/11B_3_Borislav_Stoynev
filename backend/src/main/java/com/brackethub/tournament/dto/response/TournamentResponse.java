@@ -13,6 +13,7 @@ public record TournamentResponse(
         TournamentFormat format,
         TournamentStatus status,
         int capacity,
+        int approvedTeamCount,
         int minTeamSize,
         int maxTeamSize,
         OffsetDateTime registrationDeadline,

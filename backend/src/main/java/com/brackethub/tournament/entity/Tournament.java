@@ -31,4 +31,8 @@ public record Tournament(
     public boolean isDeadlinePassed(OffsetDateTime now) {
         return !now.isBefore(registrationDeadline);
     }
+
+    public boolean acceptsTeamSize(int memberCount) {
+        return memberCount >= minTeamSize && memberCount <= maxTeamSize;
+    }
 }

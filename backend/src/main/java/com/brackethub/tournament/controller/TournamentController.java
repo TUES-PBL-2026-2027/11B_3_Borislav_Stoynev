@@ -83,6 +83,13 @@ public class TournamentController {
         return ResponseEntity.status(HttpStatus.OK).body(tournamentService.publishTournament(userId, tournamentId));
     }
 
+    @PostMapping("/{tournamentId}/cancel")
+    @PreAuthorize("hasRole('ORGANIZER')")
+    public ResponseEntity<TournamentResponse> cancelTournament(@CurrentUser Long userId,
+        @PathVariable long tournamentId) {
+        return ResponseEntity.status(HttpStatus.OK).body(tournamentService.cancelTournament(userId, tournamentId));
+    }
+
     @DeleteMapping("/{tournamentId}")
     @PreAuthorize("hasRole('ORGANIZER')")
     public ResponseEntity<Void> deleteTournament(@CurrentUser Long userId, @PathVariable long tournamentId) {

@@ -47,6 +47,7 @@ class TournamentControllerTest extends TournamentIntegrationTest {
                 .andExpect(jsonPath("$.format").value("SINGLE_ELIMINATION"))
                 .andExpect(jsonPath("$.status").value("DRAFT"))
                 .andExpect(jsonPath("$.capacity").value(4))
+                .andExpect(jsonPath("$.approvedTeamCount").value(0))
                 .andExpect(jsonPath("$.registrationDeadline").value(DEADLINE.toString()))
                 .andExpect(jsonPath("$.organizerUsername").value(organizer));
     }

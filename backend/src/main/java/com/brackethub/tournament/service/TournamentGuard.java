@@ -24,27 +24,44 @@ public class TournamentGuard {
 
     public Tournament getVisibleTournament(long tournamentId, Long viewerId) {
         Tournament tournament = getTournament(tournamentId);
-        if (tournament.hasStatus(TournamentStatus.DRAFT) && !tournament.isOrganizer(viewerId)) {
-            throw new ResourceNotFoundException("Tournament not found");
-        }
+        requireVisible(tournament, viewerId);
+        return tournament;
+    }
+
+    public Tournament getOwnTournament(long tournamentId, long organizerId) {
+        Tournament tournament = getVisibleTournament(tournamentId, organizerId);
+        requireOrganizer(tournament, organizerId);
+        return tournament;
+    }
+
+    public Tournament lockVisibleTournament(long tournamentId, long viewerId) {
+        Tournament tournament = tournamentRepository.lockById(tournamentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Tournament not found"));
+        requireVisible(tournament, viewerId);
         return tournament;
     }
 
     public Tournament lockOwnTournament(long tournamentId, long organizerId) {
-        Tournament tournament = tournamentRepository.lockById(tournamentId)
-                .orElseThrow(() -> new ResourceNotFoundException("Tournament not found"));
-        if (tournament.isOrganizer(organizerId)) {
-            return tournament;
-        }
-        if (tournament.hasStatus(TournamentStatus.DRAFT)) {
-            throw new ResourceNotFoundException("Tournament not found");
-        }
-        throw new AccessDeniedException("Only the organizer of this tournament can perform this action");
+        Tournament tournament = lockVisibleTournament(tournamentId, organizerId);
+        requireOrganizer(tournament, organizerId);
+        return tournament;
     }
 
     public void requireStatus(Tournament tournament, TournamentStatus expected, String message) {
         if (!tournament.hasStatus(expected)) {
             throw new InvalidStateException(message);
+        }
+    }
+
+    private void requireVisible(Tournament tournament, Long viewerId) {
+        if (tournament.hasStatus(TournamentStatus.DRAFT) && !tournament.isOrganizer(viewerId)) {
+            throw new ResourceNotFoundException("Tournament not found");
+        }
+    }
+
+    private void requireOrganizer(Tournament tournament, long userId) {
+        if (!tournament.isOrganizer(userId)) {
+            throw new AccessDeniedException("Only the organizer of this tournament can perform this action");
         }
     }
 }

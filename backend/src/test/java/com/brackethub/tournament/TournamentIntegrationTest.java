@@ -64,4 +64,30 @@ public abstract class TournamentIntegrationTest extends TeamIntegrationTest {
         return mockMvc.perform(post("/api/v1/tournaments/{tournamentId}/publish", tournamentId)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token));
     }
+
+    protected long openTournament(String token, String json) throws Exception {
+        long tournamentId = createTournamentAndReturnId(token, json);
+        publish(token, tournamentId);
+        return tournamentId;
+    }
+
+    protected ResultActions submit(String token, long tournamentId, long teamId) throws Exception {
+        return mockMvc.perform(post("/api/v1/tournaments/{tournamentId}/registrations", tournamentId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"teamId\": " + teamId + "}"));
+    }
+
+    protected ResultActions review(String token, long tournamentId, long teamId, String action) throws Exception {
+        return mockMvc.perform(post("/api/v1/tournaments/{tournamentId}/registrations/{teamId}/{action}",
+                tournamentId, teamId, action)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token));
+    }
+
+    protected long submitNewTeam(long tournamentId) throws Exception {
+        String captainToken = registerAndLogin(unique("captain"));
+        long teamId = createTeamAndReturnId(captainToken, sportIdOf("Football"), unique("Team"));
+        submit(captainToken, tournamentId, teamId);
+        return teamId;
+    }
 }

@@ -4,16 +4,21 @@ import com.brackethub.exception.custom.InvalidRequestException;
 import com.brackethub.exception.custom.InvalidStateException;
 import com.brackethub.exception.custom.ResourceNotFoundException;
 import com.brackethub.team.api.TeamApi;
+import com.brackethub.team.api.TeamSnapshot;
 import com.brackethub.tournament.api.TournamentStatus;
+import com.brackethub.tournament.api.event.TournamentCancelledEvent;
 import com.brackethub.tournament.dto.response.TournamentResponse;
+import com.brackethub.tournament.entity.Registration;
 import com.brackethub.tournament.entity.Tournament;
 import com.brackethub.tournament.entity.TournamentSettings;
 import com.brackethub.tournament.format.TournamentFormatStrategy;
 import com.brackethub.tournament.format.TournamentFormats;
+import com.brackethub.tournament.repository.RegistrationRepository;
 import com.brackethub.tournament.repository.TournamentRepository;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.List;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,23 +26,29 @@ import org.springframework.transaction.annotation.Transactional;
 public class TournamentService {
 
     private final TournamentRepository tournamentRepository;
+    private final RegistrationRepository registrationRepository;
     private final TournamentGuard tournamentGuard;
     private final TournamentResponseAssembler responseAssembler;
     private final TournamentFormats formats;
     private final TeamApi teamApi;
+    private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
     public TournamentService(TournamentRepository tournamentRepository,
+        RegistrationRepository registrationRepository,
         TournamentGuard tournamentGuard,
         TournamentResponseAssembler responseAssembler,
         TournamentFormats formats,
         TeamApi teamApi,
+        ApplicationEventPublisher eventPublisher,
         Clock clock) {
         this.tournamentRepository = tournamentRepository;
+        this.registrationRepository = registrationRepository;
         this.tournamentGuard = tournamentGuard;
         this.responseAssembler = responseAssembler;
         this.formats = formats;
         this.teamApi = teamApi;
+        this.eventPublisher = eventPublisher;
         this.clock = clock;
     }
 
@@ -97,6 +108,17 @@ public class TournamentService {
     }
 
     @Transactional
+    public TournamentResponse cancelTournament(long organizerId, long tournamentId) {
+        Tournament tournament = tournamentGuard.lockOwnTournament(tournamentId, organizerId);
+        tournamentGuard.requireStatus(tournament, TournamentStatus.REGISTRATION_OPEN,
+                "Only a tournament that is open for registration can be cancelled");
+        tournamentRepository.updateStatus(tournamentId, TournamentStatus.CANCELLED);
+        eventPublisher.publishEvent(new TournamentCancelledEvent(
+                tournamentId, tournament.name(), findCaptainIds(tournamentId)));
+        return getResponse(tournamentId);
+    }
+
+    @Transactional
     public void deleteTournament(long organizerId, long tournamentId) {
         Tournament tournament = tournamentGuard.lockOwnTournament(tournamentId, organizerId);
         tournamentGuard.requireStatus(tournament, TournamentStatus.DRAFT,
@@ -106,6 +128,16 @@ public class TournamentService {
 
     private TournamentResponse getResponse(long tournamentId) {
         return responseAssembler.toResponse(tournamentGuard.getTournament(tournamentId));
+    }
+
+    private List<Long> findCaptainIds(long tournamentId) {
+        List<Long> teamIds = registrationRepository.findByTournamentId(tournamentId).stream()
+                .filter(Registration::isActive)
+                .map(Registration::teamId)
+                .toList();
+        return teamApi.getTeams(teamIds).stream()
+                .map(TeamSnapshot::captainId)
+                .toList();
     }
 
     private void validateSettings(TournamentSettings settings) {

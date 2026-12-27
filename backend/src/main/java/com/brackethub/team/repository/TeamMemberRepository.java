@@ -5,6 +5,7 @@ import com.brackethub.team.entity.TeamRole;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -25,6 +26,16 @@ public class TeamMemberRepository {
         return jdbcClient.sql(SELECT_MEMBER + " WHERE team_id = :teamId"
                         + " ORDER BY CASE WHEN role = 'CAPTAIN' THEN 0 ELSE 1 END, joined_at, user_id")
                 .param("teamId", teamId)
+                .query(TeamMemberRepository::mapMember)
+                .list();
+    }
+
+    public List<TeamMember> findByTeamIds(Collection<Long> teamIds) {
+        if (teamIds.isEmpty()) {
+            return List.of();
+        }
+        return jdbcClient.sql(SELECT_MEMBER + " WHERE team_id IN (:teamIds)")
+                .param("teamIds", teamIds)
                 .query(TeamMemberRepository::mapMember)
                 .list();
     }
