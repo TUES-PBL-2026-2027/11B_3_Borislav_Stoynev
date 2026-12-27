@@ -3,6 +3,7 @@ package com.brackethub.team.service;
 import com.brackethub.auth.api.UserApi;
 import com.brackethub.exception.custom.DuplicateResourceException;
 import com.brackethub.exception.custom.InvalidStateException;
+import com.brackethub.team.api.TeamParticipationPolicy;
 import com.brackethub.team.dto.response.MemberResponse;
 import com.brackethub.team.dto.response.MyTeamResponse;
 import com.brackethub.team.dto.response.TeamResponse;
@@ -10,6 +11,7 @@ import com.brackethub.team.entity.Sport;
 import com.brackethub.team.entity.Team;
 import com.brackethub.team.entity.TeamMember;
 import com.brackethub.team.entity.TeamRole;
+import com.brackethub.team.repository.InvitationRepository;
 import com.brackethub.team.repository.TeamMemberRepository;
 import com.brackethub.team.repository.TeamRepository;
 import java.util.Comparator;
@@ -24,19 +26,25 @@ public class TeamService {
 
     private final TeamRepository teamRepository;
     private final TeamMemberRepository memberRepository;
+    private final InvitationRepository invitationRepository;
     private final SportService sportService;
     private final TeamGuard teamGuard;
+    private final TeamParticipationPolicy participationPolicy;
     private final UserApi userApi;
 
     public TeamService(TeamRepository teamRepository,
         TeamMemberRepository memberRepository,
+        InvitationRepository invitationRepository,
         SportService sportService,
         TeamGuard teamGuard,
+        TeamParticipationPolicy participationPolicy,
         UserApi userApi) {
         this.teamRepository = teamRepository;
         this.memberRepository = memberRepository;
+        this.invitationRepository = invitationRepository;
         this.sportService = sportService;
         this.teamGuard = teamGuard;
+        this.participationPolicy = participationPolicy;
         this.userApi = userApi;
     }
 
@@ -123,5 +131,33 @@ public class TeamService {
         }
         teamRepository.update(teamId, name, description);
         return getTeam(teamId);
+    }
+
+    @Transactional
+    public TeamResponse archiveTeam(long userId, long teamId) {
+        Team team = teamGuard.lockTeam(teamId);
+        teamGuard.requireCaptain(teamId, userId);
+        if (team.isArchived()) {
+            throw new InvalidStateException("The team is already archived");
+        }
+        if (participationPolicy.isInActiveTournament(teamId)) {
+            throw new InvalidStateException("A team cannot be archived while it plays in an active tournament");
+        }
+        if (participationPolicy.hasOpenRegistration(teamId)) {
+            throw new InvalidStateException("Withdraw the team from its open tournaments before archiving it");
+        }
+        invitationRepository.rejectAllPending(teamId);
+        teamRepository.archive(teamId);
+        return getTeam(teamId);
+    }
+
+    @Transactional
+    public void deleteTeam(long userId, long teamId) {
+        teamGuard.lockTeam(teamId);
+        teamGuard.requireCaptain(teamId, userId);
+        if (participationPolicy.hasRegistrationHistory(teamId)) {
+            throw new InvalidStateException("A team with tournament history can only be archived");
+        }
+        teamRepository.delete(teamId);
     }
 }

@@ -3,6 +3,7 @@ package com.brackethub.team.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -220,6 +221,61 @@ class TeamControllerTest extends TeamIntegrationTest {
         updateTeam(token, teamId, takenName, null)
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("A team with this name already exists in this sport"));
+    }
+
+    @Test
+    void archivingTeamKeepsItVisibleAndRejectsPendingInvitations() throws Exception {
+        String token = registerAndLogin(unique("rita"));
+        long teamId = createTeamAndReturnId(token, sportIdOf("Football"), unique("Owls"));
+        String player = unique("player");
+        String playerToken = registerAndLogin(player);
+        long invitationId = inviteAndReturnId(token, teamId, player);
+
+        archiveTeam(token, teamId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.archivedAt").isNotEmpty())
+                .andExpect(jsonPath("$.memberCount").value(1));
+
+        mockMvc.perform(get("/api/v1/teams/{teamId}", teamId)).andExpect(status().isOk());
+        accept(playerToken, invitationId)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("The invitation has already been answered"));
+        archiveTeam(token, teamId)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("The team is already archived"));
+        createTeam(token, sportIdOf("Football"), unique("Hawks"), null).andExpect(status().isCreated());
+    }
+
+    @Test
+    void deletesTeamWithoutTournamentHistory() throws Exception {
+        String token = registerAndLogin(unique("sam"));
+        String name = unique("Swans");
+        long teamId = createTeamAndReturnId(token, sportIdOf("Football"), name);
+        String player = unique("player");
+        registerAndLogin(player);
+        invite(token, teamId, player);
+
+        deleteTeam(token, teamId).andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/v1/teams/{teamId}", teamId)).andExpect(status().isNotFound());
+        deleteTeam(token, teamId).andExpect(status().isNotFound());
+        createTeam(token, sportIdOf("Football"), name, null).andExpect(status().isCreated());
+    }
+
+    @Test
+    void allowsOnlyCaptainToArchiveAndDeleteTeam() throws Exception {
+        String token = registerAndLogin(unique("tom"));
+        long teamId = createTeamAndReturnId(token, sportIdOf("Football"), unique("Crows"));
+        String player = unique("player");
+        String playerToken = registerAndLogin(player);
+        addMember(token, teamId, player, playerToken);
+
+        mockMvc.perform(post("/api/v1/teams/{teamId}/archive", teamId)).andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/v1/teams/{teamId}", teamId)).andExpect(status().isUnauthorized());
+        archiveTeam(playerToken, teamId).andExpect(status().isForbidden());
+        deleteTeam(playerToken, teamId)
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("Only the team captain can perform this action"));
     }
 
     private ResultActions updateTeam(String token, long teamId, String name, String description) throws Exception {

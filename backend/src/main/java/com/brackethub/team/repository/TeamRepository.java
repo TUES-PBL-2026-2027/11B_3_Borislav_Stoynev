@@ -100,6 +100,18 @@ public class TeamRepository {
                 .update();
     }
 
+    public void archive(long teamId) {
+        jdbcClient.sql("UPDATE teams SET archived_at = CURRENT_TIMESTAMP WHERE team_id = :teamId")
+                .param("teamId", teamId)
+                .update();
+    }
+
+    public void delete(long teamId) {
+        jdbcClient.sql("DELETE FROM teams WHERE team_id = :teamId")
+                .param("teamId", teamId)
+                .update();
+    }
+
     private static Team mapTeam(ResultSet rs, int rowNum) throws SQLException {
         return new Team(
                 rs.getLong("team_id"),

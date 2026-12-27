@@ -1,5 +1,6 @@
 package com.brackethub.tournament.repository;
 
+import com.brackethub.tournament.api.TournamentStatus;
 import com.brackethub.tournament.entity.Registration;
 import com.brackethub.tournament.entity.RegistrationStatus;
 import java.sql.ResultSet;
@@ -47,6 +48,28 @@ public class RegistrationRepository {
                 .param("teamId", teamId)
                 .query(RegistrationRepository::mapRegistration)
                 .list();
+    }
+
+    public boolean existsByTeamId(long teamId) {
+        return jdbcClient.sql("SELECT COUNT(*) FROM tournament_registrations WHERE team_id = :teamId")
+                .param("teamId", teamId)
+                .query(Long.class)
+                .single() > 0;
+    }
+
+    public boolean existsActiveByTeamId(long teamId, TournamentStatus tournamentStatus) {
+        return jdbcClient.sql("""
+                        SELECT COUNT(*)
+                        FROM tournament_registrations r
+                        JOIN tournaments t ON t.tournament_id = r.tournament_id
+                        WHERE r.team_id = :teamId
+                          AND r.status IN ('PENDING', 'APPROVED')
+                          AND t.status = :tournamentStatus
+                        """)
+                .param("teamId", teamId)
+                .param("tournamentStatus", tournamentStatus.name())
+                .query(Long.class)
+                .single() > 0;
     }
 
     public Map<Long, Integer> countApprovedByTournamentIds(Collection<Long> tournamentIds) {

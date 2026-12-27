@@ -1,5 +1,6 @@
 package com.brackethub.team;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import com.brackethub.IntegrationTest;
@@ -47,6 +48,16 @@ public abstract class TeamIntegrationTest extends IntegrationTest {
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(teamJson(sportId, name, description)));
+    }
+
+    protected ResultActions archiveTeam(String token, long teamId) throws Exception {
+        return mockMvc.perform(post("/api/v1/teams/{teamId}/archive", teamId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token));
+    }
+
+    protected ResultActions deleteTeam(String token, long teamId) throws Exception {
+        return mockMvc.perform(delete("/api/v1/teams/{teamId}", teamId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token));
     }
 
     protected static String teamJson(Long sportId, String name, String description) {

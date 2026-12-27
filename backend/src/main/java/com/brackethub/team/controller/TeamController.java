@@ -11,6 +11,7 @@ import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -58,5 +59,16 @@ public class TeamController {
         @Valid @RequestBody UpdateTeamRequest request) {
         TeamResponse response = teamService.updateTeam(userId, teamId, request.name(), request.description());
         return ResponseEntity.status(HttpStatus.OK).body(response);
+    }
+
+    @PostMapping("/{teamId}/archive")
+    public ResponseEntity<TeamResponse> archiveTeam(@CurrentUser Long userId, @PathVariable long teamId) {
+        return ResponseEntity.status(HttpStatus.OK).body(teamService.archiveTeam(userId, teamId));
+    }
+
+    @DeleteMapping("/{teamId}")
+    public ResponseEntity<Void> deleteTeam(@CurrentUser Long userId, @PathVariable long teamId) {
+        teamService.deleteTeam(userId, teamId);
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 }

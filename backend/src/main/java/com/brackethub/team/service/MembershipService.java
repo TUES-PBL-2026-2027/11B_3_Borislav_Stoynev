@@ -25,7 +25,7 @@ public class MembershipService {
     public void removeMember(long captainId, long teamId, long memberId) {
         Team team = teamGuard.lockTeam(teamId);
         teamGuard.requireCaptain(teamId, captainId);
-        teamGuard.requireNotArchived(team);
+        teamGuard.requireRosterUnlocked(team);
         if (memberId == captainId) {
             throw new InvalidRequestException("You cannot remove yourself from the team");
         }
@@ -37,7 +37,7 @@ public class MembershipService {
     public void leaveTeam(long userId, long teamId) {
         Team team = teamGuard.lockTeam(teamId);
         TeamMember member = getMember(teamId, userId);
-        teamGuard.requireNotArchived(team);
+        teamGuard.requireRosterUnlocked(team);
         if (member.isCaptain()) {
             throw new InvalidStateException("The captain must transfer the captaincy before leaving the team");
         }
@@ -48,7 +48,7 @@ public class MembershipService {
     public void transferCaptaincy(long captainId, long teamId, long newCaptainId) {
         Team team = teamGuard.lockTeam(teamId);
         teamGuard.requireCaptain(teamId, captainId);
-        teamGuard.requireNotArchived(team);
+        teamGuard.requireRosterUnlocked(team);
         if (newCaptainId == captainId) {
             throw new InvalidRequestException("You are already the captain of this team");
         }

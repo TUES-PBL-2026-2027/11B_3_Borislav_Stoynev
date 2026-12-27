@@ -85,6 +85,16 @@ public class InvitationRepository {
                 .update();
     }
 
+    public void rejectAllPending(long teamId) {
+        jdbcClient.sql("""
+                        UPDATE team_invitations
+                        SET status = 'REJECTED', responded_at = CURRENT_TIMESTAMP
+                        WHERE team_id = :teamId AND status = 'PENDING'
+                        """)
+                .param("teamId", teamId)
+                .update();
+    }
+
     private static Invitation mapInvitation(ResultSet rs, int rowNum) throws SQLException {
         return new Invitation(
                 rs.getLong("invitation_id"),

@@ -56,7 +56,7 @@ public class InvitationService {
     public InvitationResponse invite(long captainId, long teamId, String username) {
         Team team = teamGuard.lockTeam(teamId);
         teamGuard.requireCaptain(teamId, captainId);
-        teamGuard.requireNotArchived(team);
+        teamGuard.requireRosterUnlocked(team);
         UserSummary invitedUser = userApi.findByUsername(username)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         if (invitedUser.id() == captainId) {
@@ -94,7 +94,7 @@ public class InvitationService {
         Team team = teamGuard.lockTeam(invitation.teamId());
         userApi.lockUser(userId);
         answer(invitationId, InvitationStatus.ACCEPTED);
-        teamGuard.requireNotArchived(team);
+        teamGuard.requireRosterUnlocked(team);
         if (teamRepository.existsActiveTeamOfUserInSport(userId, team.sportId())) {
             throw new InvalidStateException("You are already a member of an active team in this sport");
         }
