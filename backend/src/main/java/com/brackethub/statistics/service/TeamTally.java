@@ -1,0 +1,66 @@
+package com.brackethub.statistics.service;
+
+public class TeamTally {
+
+    private static final int POINTS_FOR_WIN = 3;
+    private static final int POINTS_FOR_DRAW = 1;
+
+    private final long teamId;
+    private int wins;
+    private int draws;
+    private int losses;
+    private int scored;
+    private int conceded;
+
+    public TeamTally(long teamId) {
+        this.teamId = teamId;
+    }
+
+    public void addMatch(int ownScore, int opponentScore) {
+        scored += ownScore;
+        conceded += opponentScore;
+        if (ownScore > opponentScore) {
+            wins++;
+        } else if (ownScore == opponentScore) {
+            draws++;
+        } else {
+            losses++;
+        }
+    }
+
+    public long teamId() {
+        return teamId;
+    }
+
+    public int played() {
+        return wins + draws + losses;
+    }
+
+    public int wins() {
+        return wins;
+    }
+
+    public int draws() {
+        return draws;
+    }
+
+    public int losses() {
+        return losses;
+    }
+
+    public int scored() {
+        return scored;
+    }
+
+    public int conceded() {
+        return conceded;
+    }
+
+    public int difference() {
+        return scored - conceded;
+    }
+
+    public int points() {
+        return wins * POINTS_FOR_WIN + draws * POINTS_FOR_DRAW;
+    }
+}

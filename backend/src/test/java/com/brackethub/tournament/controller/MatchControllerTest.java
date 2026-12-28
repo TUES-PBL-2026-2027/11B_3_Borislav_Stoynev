@@ -8,25 +8,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.brackethub.tournament.TournamentIntegrationTest;
-import java.util.HashMap;
+import com.brackethub.tournament.MatchIntegrationTest;
 import java.util.List;
 import java.util.Map;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
-class MatchControllerTest extends TournamentIntegrationTest {
-
-    private final Map<Long, String> captainTokens = new HashMap<>();
-    private String organizerToken;
-
-    @BeforeEach
-    void createOrganizer() throws Exception {
-        organizerToken = registerOrganizerAndLogin(unique("organizer"));
-    }
+class MatchControllerTest extends MatchIntegrationTest {
 
     @Test
     void movesWinnersToTheFinal() throws Exception {
@@ -183,38 +173,6 @@ class MatchControllerTest extends TournamentIntegrationTest {
                 .andExpect(jsonPath("$[2].status").value("READY"));
     }
 
-    private long startTournament(String format, int teamCount) throws Exception {
-        long tournamentId = openTournament(organizerToken,
-                tournamentJson(unique("Cup"), format, 4, 1, 5, DEADLINE, PLANNED_START));
-        for (int i = 0; i < teamCount; i++) {
-            String captainToken = registerAndLogin(unique("captain"));
-            long teamId = createTeamAndReturnId(captainToken, sportIdOf("Football"), unique("Team"));
-            submit(captainToken, tournamentId, teamId);
-            review(organizerToken, tournamentId, teamId, "approve").andExpect(status().isOk());
-            captainTokens.put(teamId, captainToken);
-        }
-        passDeadline(tournamentId);
-        start(organizerToken, tournamentId).andExpect(status().isOk());
-        return tournamentId;
-    }
-
-    private List<Long> matchIdsOf(long tournamentId) {
-        return jdbcClient.sql("""
-                        SELECT match_id FROM matches WHERE tournament_id = :tournamentId
-                        ORDER BY round_number, match_number
-                        """)
-                .param("tournamentId", tournamentId)
-                .query(Long.class)
-                .list();
-    }
-
-    private long teamIdOf(long matchId, String column) {
-        return jdbcClient.sql("SELECT " + column + " FROM matches WHERE match_id = :matchId")
-                .param("matchId", matchId)
-                .query(Long.class)
-                .single();
-    }
-
     private String teamNameOf(long teamId) {
         return jdbcClient.sql("SELECT name FROM teams WHERE team_id = :teamId")
                 .param("teamId", teamId)
@@ -239,15 +197,6 @@ class MatchControllerTest extends TournamentIntegrationTest {
     private void expectTournamentStatus(long tournamentId, String expected) throws Exception {
         mockMvc.perform(get("/api/v1/tournaments/{tournamentId}", tournamentId))
                 .andExpect(jsonPath("$.status").value(expected));
-    }
-
-    private ResultActions confirmResult(String token, long tournamentId, long matchId, Integer scoreA, Integer scoreB)
-            throws Exception {
-        return mockMvc.perform(
-                post("/api/v1/tournaments/{tournamentId}/matches/{matchId}/result", tournamentId, matchId)
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"scoreA\": " + scoreA + ", \"scoreB\": " + scoreB + "}"));
     }
 
     private ResultActions schedule(String token, long tournamentId, long matchId, String scheduledAtJson)
