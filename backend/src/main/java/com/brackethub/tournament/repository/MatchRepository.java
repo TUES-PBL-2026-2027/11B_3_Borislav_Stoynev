@@ -38,6 +38,14 @@ public class MatchRepository {
                 .list();
     }
 
+    public List<Match> findCompletedByTeamId(long teamId) {
+        return jdbcClient.sql(SELECT_MATCH
+                        + " WHERE status = 'COMPLETED' AND (team_a_id = :teamId OR team_b_id = :teamId)")
+                .param("teamId", teamId)
+                .query(MatchRepository::mapMatch)
+                .list();
+    }
+
     public Optional<Match> find(long tournamentId, long matchId) {
         return jdbcClient.sql(SELECT_MATCH + " WHERE tournament_id = :tournamentId AND match_id = :matchId")
                 .param("tournamentId", tournamentId)

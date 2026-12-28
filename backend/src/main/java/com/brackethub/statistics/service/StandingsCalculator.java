@@ -45,8 +45,8 @@ public class StandingsCalculator {
         matches.stream()
                 .filter(MatchSnapshot::completed)
                 .forEach(match -> {
-                    tallies.get(match.teamAId()).addMatch(match.scoreA(), match.scoreB());
-                    tallies.get(match.teamBId()).addMatch(match.scoreB(), match.scoreA());
+                    tallies.get(match.teamAId()).addMatch(match);
+                    tallies.get(match.teamBId()).addMatch(match);
                 });
         return tallies;
     }

@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 class StandingsCalculatorTest {
 
+    private static final long TOURNAMENT = 10;
     private static final long WOLVES = 1;
     private static final long BEARS = 2;
     private static final long FOXES = 3;
@@ -72,10 +73,10 @@ class StandingsCalculatorTest {
     }
 
     private static MatchSnapshot played(long teamAId, int scoreA, int scoreB, long teamBId) {
-        return new MatchSnapshot(teamAId, teamBId, scoreA, scoreB, true);
+        return new MatchSnapshot(TOURNAMENT, teamAId, teamBId, scoreA, scoreB, true);
     }
 
     private static MatchSnapshot pending(long teamAId, long teamBId) {
-        return new MatchSnapshot(teamAId, teamBId, null, null, false);
+        return new MatchSnapshot(TOURNAMENT, teamAId, teamBId, null, null, false);
     }
 }

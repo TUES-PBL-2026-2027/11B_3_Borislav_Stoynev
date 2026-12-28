@@ -1,5 +1,7 @@
 package com.brackethub.statistics.service;
 
+import com.brackethub.tournament.api.MatchSnapshot;
+
 public class TeamTally {
 
     private static final int POINTS_FOR_WIN = 3;
@@ -16,15 +18,11 @@ public class TeamTally {
         this.teamId = teamId;
     }
 
-    public void addMatch(int ownScore, int opponentScore) {
-        scored += ownScore;
-        conceded += opponentScore;
-        if (ownScore > opponentScore) {
-            wins++;
-        } else if (ownScore == opponentScore) {
-            draws++;
+    public void addMatch(MatchSnapshot match) {
+        if (match.teamAId() == teamId) {
+            addScores(match.scoreA(), match.scoreB());
         } else {
-            losses++;
+            addScores(match.scoreB(), match.scoreA());
         }
     }
 
@@ -62,5 +60,17 @@ public class TeamTally {
 
     public int points() {
         return wins * POINTS_FOR_WIN + draws * POINTS_FOR_DRAW;
+    }
+
+    private void addScores(int ownScore, int opponentScore) {
+        scored += ownScore;
+        conceded += opponentScore;
+        if (ownScore > opponentScore) {
+            wins++;
+        } else if (ownScore == opponentScore) {
+            draws++;
+        } else {
+            losses++;
+        }
     }
 }

@@ -9,4 +9,8 @@ public interface TournamentApi {
     List<Long> findApprovedTeamIds(long tournamentId);
 
     List<MatchSnapshot> findMatches(long tournamentId);
+
+    List<TournamentSnapshot> findStartedTournamentsOfTeam(long teamId);
+
+    List<MatchSnapshot> findCompletedMatchesOfTeam(long teamId);
 }

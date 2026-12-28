@@ -28,6 +28,10 @@ public record Tournament(
         return status == expected;
     }
 
+    public boolean hasStarted() {
+        return status == TournamentStatus.IN_PROGRESS || status == TournamentStatus.COMPLETED;
+    }
+
     public boolean isDeadlinePassed(OffsetDateTime now) {
         return !now.isBefore(registrationDeadline);
     }
