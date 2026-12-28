@@ -1,6 +1,7 @@
 package com.brackethub.tournament.format;
 
 import com.brackethub.tournament.api.TournamentFormat;
+import java.util.List;
 
 public interface TournamentFormatStrategy {
 
@@ -9,4 +10,6 @@ public interface TournamentFormatStrategy {
     boolean isValidTeamCount(int teamCount);
 
     String teamCountRule();
+
+    List<MatchPlan> generateMatches(List<Long> teamIds);
 }

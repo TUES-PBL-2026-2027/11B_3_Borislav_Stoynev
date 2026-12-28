@@ -49,6 +49,16 @@ public class TeamRepository {
                 .list();
     }
 
+    public List<Team> lockAllByIds(Collection<Long> teamIds) {
+        if (teamIds.isEmpty()) {
+            return List.of();
+        }
+        return jdbcClient.sql(SELECT_TEAM + " WHERE team_id IN (:teamIds) ORDER BY team_id FOR UPDATE")
+                .param("teamIds", teamIds)
+                .query(TeamRepository::mapTeam)
+                .list();
+    }
+
     public boolean existsActiveTeamOfUserInSport(long userId, long sportId) {
         return jdbcClient.sql("""
                         SELECT COUNT(*)

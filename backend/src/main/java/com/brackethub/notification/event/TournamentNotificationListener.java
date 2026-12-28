@@ -5,6 +5,7 @@ import com.brackethub.notification.service.NotificationService;
 import com.brackethub.tournament.api.event.RegistrationApprovedEvent;
 import com.brackethub.tournament.api.event.RegistrationRejectedEvent;
 import com.brackethub.tournament.api.event.TournamentCancelledEvent;
+import com.brackethub.tournament.api.event.TournamentStartedEvent;
 import java.util.List;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -34,6 +35,16 @@ public class TournamentNotificationListener {
                 List.of(event.captainId()),
                 NotificationType.REGISTRATION_REJECTED,
                 "Team " + event.teamName() + " was not accepted to " + event.tournamentName(),
+                tournamentPath(event.tournamentId())
+        );
+    }
+
+    @EventListener
+    public void onTournamentStarted(TournamentStartedEvent event) {
+        notificationService.notifyUsers(
+                event.captainIds(),
+                NotificationType.TOURNAMENT_STARTED,
+                event.tournamentName() + " has started",
                 tournamentPath(event.tournamentId())
         );
     }

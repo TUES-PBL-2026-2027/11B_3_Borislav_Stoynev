@@ -14,5 +14,7 @@ public interface TeamApi {
 
     TeamSnapshot lockTeam(long teamId);
 
+    List<TeamSnapshot> lockTeams(Collection<Long> teamIds);
+
     List<TeamSnapshot> getTeams(Collection<Long> teamIds);
 }

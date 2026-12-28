@@ -1,5 +1,6 @@
 package com.brackethub.tournament;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
@@ -81,6 +82,24 @@ public abstract class TournamentIntegrationTest extends TeamIntegrationTest {
     protected ResultActions review(String token, long tournamentId, long teamId, String action) throws Exception {
         return mockMvc.perform(post("/api/v1/tournaments/{tournamentId}/registrations/{teamId}/{action}",
                 tournamentId, teamId, action)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token));
+    }
+
+    protected void passDeadline(long tournamentId) {
+        jdbcClient.sql("""
+                        UPDATE tournaments SET registration_deadline = CURRENT_TIMESTAMP - INTERVAL '1 hour'
+                        WHERE tournament_id = :tournamentId
+                        """)
+                .param("tournamentId", tournamentId)
+                .update();
+    }
+
+    protected ResultActions getNotifications(String token) throws Exception {
+        return mockMvc.perform(get("/api/v1/notifications").header(HttpHeaders.AUTHORIZATION, "Bearer " + token));
+    }
+
+    protected ResultActions start(String token, long tournamentId) throws Exception {
+        return mockMvc.perform(post("/api/v1/tournaments/{tournamentId}/start", tournamentId)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token));
     }
 

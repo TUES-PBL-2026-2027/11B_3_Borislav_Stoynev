@@ -253,15 +253,6 @@ class RegistrationControllerTest extends TournamentIntegrationTest {
                         .value("Only a tournament that is open for registration can be cancelled"));
     }
 
-    private void passDeadline(long id) {
-        jdbcClient.sql("""
-                        UPDATE tournaments SET registration_deadline = CURRENT_TIMESTAMP - INTERVAL '1 hour'
-                        WHERE tournament_id = :tournamentId
-                        """)
-                .param("tournamentId", id)
-                .update();
-    }
-
     private void lockRegistrations(long id) {
         jdbcClient.sql("SELECT team_id FROM tournament_registrations WHERE tournament_id = :tournamentId FOR UPDATE")
                 .param("tournamentId", id)
@@ -282,9 +273,5 @@ class RegistrationControllerTest extends TournamentIntegrationTest {
     private ResultActions getTeamRegistrations(String token) throws Exception {
         return mockMvc.perform(get("/api/v1/teams/{teamId}/registrations", teamId)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token));
-    }
-
-    private ResultActions getNotifications(String token) throws Exception {
-        return mockMvc.perform(get("/api/v1/notifications").header(HttpHeaders.AUTHORIZATION, "Bearer " + token));
     }
 }

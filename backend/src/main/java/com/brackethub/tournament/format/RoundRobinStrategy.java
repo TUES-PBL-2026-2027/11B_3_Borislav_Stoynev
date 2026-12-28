@@ -1,6 +1,8 @@
 package com.brackethub.tournament.format;
 
 import com.brackethub.tournament.api.TournamentFormat;
+import java.util.ArrayList;
+import java.util.List;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -22,5 +24,33 @@ public class RoundRobinStrategy implements TournamentFormatStrategy {
     @Override
     public String teamCountRule() {
         return "between " + MIN_TEAMS + " and " + MAX_TEAMS + " teams";
+    }
+
+    @Override
+    public List<MatchPlan> generateMatches(List<Long> teamIds) {
+        List<Long> circle = new ArrayList<>(teamIds);
+        if (circle.size() % 2 == 1) {
+            circle.add(null);
+        }
+        int roundCount = circle.size() - 1;
+        List<MatchPlan> plans = new ArrayList<>();
+        for (int roundNumber = 1; roundNumber <= roundCount; roundNumber++) {
+            plans.addAll(pairTeams(circle, roundNumber));
+            circle.add(1, circle.removeLast());
+        }
+        return plans;
+    }
+
+    private List<MatchPlan> pairTeams(List<Long> circle, int roundNumber) {
+        List<MatchPlan> plans = new ArrayList<>();
+        for (int i = 0; i < circle.size() / 2; i++) {
+            Long teamAId = circle.get(i);
+            Long teamBId = circle.get(circle.size() - 1 - i);
+            if (teamAId != null && teamBId != null) {
+                MatchPosition position = new MatchPosition(roundNumber, plans.size() + 1);
+                plans.add(new MatchPlan(position, teamAId, teamBId, null, null));
+            }
+        }
+        return plans;
     }
 }

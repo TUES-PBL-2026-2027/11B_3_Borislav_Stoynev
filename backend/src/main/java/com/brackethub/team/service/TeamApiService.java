@@ -62,11 +62,22 @@ public class TeamApiService implements TeamApi {
     }
 
     @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public List<TeamSnapshot> lockTeams(Collection<Long> teamIds) {
+        return toSnapshots(teamRepository.lockAllByIds(teamIds));
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public List<TeamSnapshot> getTeams(Collection<Long> teamIds) {
+        return toSnapshots(teamRepository.findAllByIds(teamIds));
+    }
+
+    private List<TeamSnapshot> toSnapshots(List<Team> teams) {
+        List<Long> teamIds = teams.stream().map(Team::id).toList();
         Map<Long, List<TeamMember>> members = memberRepository.findByTeamIds(teamIds).stream()
                 .collect(Collectors.groupingBy(TeamMember::teamId));
-        return teamRepository.findAllByIds(teamIds).stream()
+        return teams.stream()
                 .map(team -> toSnapshot(team, members.get(team.id())))
                 .toList();
     }

@@ -122,6 +122,16 @@ public class RegistrationRepository {
                 .update();
     }
 
+    public void rejectAllPending(long tournamentId) {
+        jdbcClient.sql("""
+                        UPDATE tournament_registrations
+                        SET status = 'REJECTED', reviewed_at = CURRENT_TIMESTAMP
+                        WHERE tournament_id = :tournamentId AND status = 'PENDING'
+                        """)
+                .param("tournamentId", tournamentId)
+                .update();
+    }
+
     public void withdraw(long tournamentId, long teamId) {
         jdbcClient.sql("""
                         UPDATE tournament_registrations SET status = 'WITHDRAWN'
