@@ -9,6 +9,7 @@ import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
@@ -37,6 +38,24 @@ public class MatchRepository {
                 .list();
     }
 
+    public Optional<Match> find(long tournamentId, long matchId) {
+        return jdbcClient.sql(SELECT_MATCH + " WHERE tournament_id = :tournamentId AND match_id = :matchId")
+                .param("tournamentId", tournamentId)
+                .param("matchId", matchId)
+                .query(MatchRepository::mapMatch)
+                .optional();
+    }
+
+    public boolean existsUnfinished(long tournamentId) {
+        return jdbcClient.sql("""
+                        SELECT COUNT(*) FROM matches
+                        WHERE tournament_id = :tournamentId AND status <> 'COMPLETED'
+                        """)
+                .param("tournamentId", tournamentId)
+                .query(Long.class)
+                .single() > 0;
+    }
+
     public long insert(long tournamentId, MatchPlan plan, Long nextMatchId) {
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbcClient.sql("""
@@ -55,6 +74,38 @@ public class MatchRepository {
                 .param("nextMatchSlot", plan.nextSlot() == null ? null : plan.nextSlot().name())
                 .update(keyHolder, "match_id");
         return Objects.requireNonNull(keyHolder.getKeyAs(Long.class));
+    }
+
+    public void updateSchedule(long matchId, OffsetDateTime scheduledAt) {
+        jdbcClient.sql("UPDATE matches SET scheduled_at = :scheduledAt WHERE match_id = :matchId")
+                .param("scheduledAt", scheduledAt)
+                .param("matchId", matchId)
+                .update();
+    }
+
+    public void complete(long matchId, int scoreA, int scoreB) {
+        jdbcClient.sql("""
+                        UPDATE matches
+                        SET score_a = :scoreA, score_b = :scoreB,
+                            status = 'COMPLETED', confirmed_at = CURRENT_TIMESTAMP
+                        WHERE match_id = :matchId
+                        """)
+                .param("scoreA", scoreA)
+                .param("scoreB", scoreB)
+                .param("matchId", matchId)
+                .update();
+    }
+
+    public void updateTeams(long matchId, Long teamAId, Long teamBId) {
+        jdbcClient.sql("""
+                        UPDATE matches SET team_a_id = :teamAId, team_b_id = :teamBId, status = :status
+                        WHERE match_id = :matchId
+                        """)
+                .param("teamAId", teamAId)
+                .param("teamBId", teamBId)
+                .param("status", MatchStatus.forTeams(teamAId, teamBId).name())
+                .param("matchId", matchId)
+                .update();
     }
 
     private static Match mapMatch(ResultSet rs, int rowNum) throws SQLException {

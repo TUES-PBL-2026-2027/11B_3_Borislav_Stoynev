@@ -27,6 +27,11 @@ public class RoundRobinStrategy implements TournamentFormatStrategy {
     }
 
     @Override
+    public boolean allowsDraw() {
+        return true;
+    }
+
+    @Override
     public List<MatchPlan> generateMatches(List<Long> teamIds) {
         List<Long> circle = new ArrayList<>(teamIds);
         if (circle.size() % 2 == 1) {

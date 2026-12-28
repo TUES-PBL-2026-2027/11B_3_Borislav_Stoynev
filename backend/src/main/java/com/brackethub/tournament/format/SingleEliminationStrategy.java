@@ -29,6 +29,11 @@ public class SingleEliminationStrategy implements TournamentFormatStrategy {
     }
 
     @Override
+    public boolean allowsDraw() {
+        return false;
+    }
+
+    @Override
     public List<MatchPlan> generateMatches(List<Long> teamIds) {
         List<Long> shuffledTeamIds = new ArrayList<>(teamIds);
         Collections.shuffle(shuffledTeamIds);

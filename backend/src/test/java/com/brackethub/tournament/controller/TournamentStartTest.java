@@ -233,10 +233,6 @@ class TournamentStartTest extends TournamentIntegrationTest {
                 .list();
     }
 
-    private ResultActions getMatches(long tournamentId) throws Exception {
-        return mockMvc.perform(get("/api/v1/tournaments/{tournamentId}/matches", tournamentId));
-    }
-
     private ResultActions leave(String token) throws Exception {
         return mockMvc.perform(post("/api/v1/teams/{teamId}/leave", teamId)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token));

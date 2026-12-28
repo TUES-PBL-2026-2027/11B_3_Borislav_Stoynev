@@ -17,4 +17,15 @@ public record Match(
         OffsetDateTime scheduledAt,
         OffsetDateTime confirmedAt
 ) {
+
+    public boolean hasStatus(MatchStatus expected) {
+        return status == expected;
+    }
+
+    public Long winnerTeamId() {
+        if (status != MatchStatus.COMPLETED || scoreA.equals(scoreB)) {
+            return null;
+        }
+        return scoreA > scoreB ? teamAId : teamBId;
+    }
 }

@@ -11,5 +11,7 @@ public interface TournamentFormatStrategy {
 
     String teamCountRule();
 
+    boolean allowsDraw();
+
     List<MatchPlan> generateMatches(List<Long> teamIds);
 }

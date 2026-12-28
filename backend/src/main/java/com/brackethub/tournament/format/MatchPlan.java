@@ -12,6 +12,6 @@ public record MatchPlan(
 ) {
 
     public MatchStatus initialStatus() {
-        return teamAId != null && teamBId != null ? MatchStatus.READY : MatchStatus.PENDING;
+        return MatchStatus.forTeams(teamAId, teamBId);
     }
 }

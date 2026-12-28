@@ -103,6 +103,10 @@ public abstract class TournamentIntegrationTest extends TeamIntegrationTest {
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token));
     }
 
+    protected ResultActions getMatches(long tournamentId) throws Exception {
+        return mockMvc.perform(get("/api/v1/tournaments/{tournamentId}/matches", tournamentId));
+    }
+
     protected long submitNewTeam(long tournamentId) throws Exception {
         String captainToken = registerAndLogin(unique("captain"));
         long teamId = createTeamAndReturnId(captainToken, sportIdOf("Football"), unique("Team"));
